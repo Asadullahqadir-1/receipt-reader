@@ -1,0 +1,33 @@
+# Receipt Reader
+
+Turns a photo of a receipt into a spreadsheet row, and checks that the sums add up.
+
+Runs on your own computer with a free local model. No API key, no paid service.
+
+## Set up
+
+Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
+
+```
+ollama create local-ai -f Modelfile
+pip install -r requirements.txt
+```
+
+## Use it
+
+```
+python receipts.py lunch.jpg taxi.jpg
+```
+
+## How it works
+
+1. The photo is turned upright and shrunk, then read by a local vision model.
+2. Code adds up the items, tax, tip and discount and compares them with the printed total.
+3. Each receipt becomes a row in `expenses.csv`, marked `ok` or with what looks wrong.
+
+## Limits
+
+- Check every row that is not `ok`. A row that is `ok` can still have a misspelled name.
+- Faded, crumpled or handwritten receipts are often misread.
+- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+  has not been measured.

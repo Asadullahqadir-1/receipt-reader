@@ -1,0 +1,40 @@
+import csv
+
+import pytest
+from PIL import Image
+
+from receipts import Item, Receipt, add_row, prepare, problems
+
+
+def receipt(**changes):
+    data = dict(shop="Corner Shop", date="2026-01-05", currency="PKR", tax="30", tip="0", discount="0", total="330",
+                items=[Item(name="Bread", amount="100"), Item(name="Milk", amount="200")])
+    return Receipt(**{**data, **changes})
+
+
+def test_sums_with_tax_added_included_or_discounted():
+    assert problems(receipt()) == []
+    assert problems(receipt(total="300")) == []
+    assert problems(receipt(discount="-50", total="280")) == []
+
+
+def test_misread_numbers_and_missing_details_are_flagged():
+    assert "total says 380" in problems(receipt(total="380"))[0]
+    assert problems(receipt(shop=" ", date="yesterday")) == ["shop name not found", "date not found"]
+    assert problems(receipt(date="2999-01-01")) == ["the date is in the future"]
+
+
+def test_rows_are_added_and_formulas_are_disarmed(tmp_path):
+    path = tmp_path / "e.csv"
+    add_row(path, receipt(shop="=HYPERLINK(1)"), "a.jpg", [])
+    add_row(path, receipt(), "b.jpg", ["x"])
+    rows = list(csv.DictReader(path.open()))
+    assert [r["check"] for r in rows] == ["ok", "x"] and rows[0]["shop"] == "'=HYPERLINK(1)"
+
+
+def test_photo_is_prepared_or_refused(tmp_path):
+    Image.new("RGB", (3000, 100)).save(tmp_path / "a.png")
+    assert prepare(tmp_path / "a.png").startswith("data:image/jpeg;base64,")
+    (tmp_path / "b.jpg").write_text("no")
+    with pytest.raises(ValueError):
+        prepare(tmp_path / "b.jpg")
