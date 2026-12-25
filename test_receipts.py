@@ -3,7 +3,7 @@ import csv
 import pytest
 from PIL import Image
 
-from receipts import Item, Receipt, add_row, already_saved, prepare, problems
+from receipts import Item, Receipt, add_row, already_saved, prepare, problems, totals
 
 
 def receipt(**changes):
@@ -47,3 +47,13 @@ def test_the_same_receipt_twice_is_noticed(tmp_path):
     assert already_saved(path, receipt(shop="CORNER SHOP", total="330.00"))
     assert not already_saved(path, receipt(total="331"))
     assert not already_saved(path, receipt(date="2026-01-06"))
+
+
+def test_totals_by_month_and_currency(tmp_path):
+    path = tmp_path / "e.csv"
+    with pytest.raises(ValueError, match="Read a receipt first"):
+        totals(path)
+    for changes in ({}, {"total": "0.10", "currency": "pkr"}, {"currency": "USD"}, {"date": "2026-02-01"}, {"date": ""}):
+        add_row(path, receipt(**changes), "a.jpg", [])
+    assert {k: str(v) for k, v in totals(path).items()} == {
+        ("2026-01", "PKR"): "330.10", ("2026-01", "USD"): "330", ("2026-02", "PKR"): "330", ("no date", "PKR"): "330"}

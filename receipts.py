@@ -1,9 +1,11 @@
-"""Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv"""
+"""Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv
+       python receipts.py --total                          shows spending by month"""
 import base64
 import csv
 import io
 import re
 import sys
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -89,9 +91,25 @@ def already_saved(path: Path, r: Receipt) -> bool:
                    for row in csv.DictReader(f))
 
 
+def totals(path: Path) -> dict[tuple[str, str], Decimal]:
+    """Spending for each month and currency. Different currencies are never added together."""
+    if not path.exists():
+        raise ValueError(f"There is no {path} yet. Read a receipt first.")
+    found = defaultdict(Decimal)
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            month = row["date"][:7] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]) else "no date"
+            found[month, row["currency"].upper() or "?"] += Decimal(row["total"])
+    return dict(sorted(found.items()))
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    if sys.argv[1:] == ["--total"]:
+        for (month, currency), amount in totals(EXPENSES).items():
+            print(f"{month}  {currency:4} {amount:>12,.2f}")
+        return
     for photo in sys.argv[1:]:
         receipt = ask_json(PROMPT, [{"type": "image_url", "image_url": {"url": prepare(photo)}}], Receipt)
         issues = problems(receipt)

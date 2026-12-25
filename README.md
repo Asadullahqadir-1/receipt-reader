@@ -17,6 +17,7 @@ pip install -r requirements.txt
 
 ```
 python receipts.py lunch.jpg taxi.jpg
+python receipts.py --total
 ```
 
 ## How it works
@@ -29,6 +30,7 @@ python receipts.py lunch.jpg taxi.jpg
 ## Limits
 
 - Check every row that is not `ok`. A row that is `ok` can still have a misspelled name.
+- `--total` counts every row, including the ones marked for checking.
 - Faded, crumpled or handwritten receipts are often misread.
 - The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
   has not been measured.
