@@ -24,6 +24,7 @@ python receipts.py lunch.jpg taxi.jpg
 1. The photo is turned upright and shrunk, then read by a local vision model.
 2. Code adds up the items, tax, tip and discount and compares them with the printed total.
 3. Each receipt becomes a row in `expenses.csv`, marked `ok` or with what looks wrong.
+4. A receipt with the same shop, date and total as an earlier one is marked as a possible repeat.
 
 ## Limits
 

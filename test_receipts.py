@@ -3,7 +3,7 @@ import csv
 import pytest
 from PIL import Image
 
-from receipts import Item, Receipt, add_row, prepare, problems
+from receipts import Item, Receipt, add_row, already_saved, prepare, problems
 
 
 def receipt(**changes):
@@ -38,3 +38,12 @@ def test_photo_is_prepared_or_refused(tmp_path):
     (tmp_path / "b.jpg").write_text("no")
     with pytest.raises(ValueError):
         prepare(tmp_path / "b.jpg")
+
+
+def test_the_same_receipt_twice_is_noticed(tmp_path):
+    path = tmp_path / "e.csv"
+    assert not already_saved(path, receipt())
+    add_row(path, receipt(), "a.jpg", [])
+    assert already_saved(path, receipt(shop="CORNER SHOP", total="330.00"))
+    assert not already_saved(path, receipt(total="331"))
+    assert not already_saved(path, receipt(date="2026-01-06"))
