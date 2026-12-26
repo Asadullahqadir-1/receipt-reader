@@ -97,3 +97,9 @@ def test_rows_with_warnings_are_listed(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["receipts.py", "--check"])
     receipts.main()
     assert capsys.readouterr().out == "line 3: Big Mart, 330 PKR (bad.jpg)\n  date not found\n1 row(s) to check.\n"
+
+
+def test_the_example_receipt_adds_up():
+    assert receipts.prepare(str(receipts.Path(receipts.__file__).with_name("example") / "receipt.png")).startswith("data:image/")
+    items = [{"name": n, "amount": a} for n, a in (("Milk", "320"), ("Bread", "180"), ("Eggs", "390"), ("Tea", "610"))]
+    assert receipts.problems(receipt(items=items, tax="75", total="1575", date="2026-03-14")) == []
