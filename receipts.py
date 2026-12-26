@@ -1,6 +1,6 @@
 """Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv
        python receipts.py --total                          shows spending by month
-       python receipts.py --total shop                     shows spending by shop, highest first
+       python receipts.py --total shop                     shows spending by shop, highest first (add 2026-03 for one month)
        python receipts.py --check                          lists the rows to compare with the paper"""
 import base64
 import csv
@@ -106,13 +106,16 @@ def totals(path: Path) -> dict[tuple[str, str], Decimal]:
     return dict(sorted(found.items()))
 
 
-def shop_totals(path: Path) -> list[tuple[tuple[str, str], Decimal]]:
-    """Spending for each shop and currency, highest first. Capital letters and spaces make no difference."""
+def shop_totals(path: Path, month: str = "") -> list[tuple[tuple[str, str], Decimal]]:
+    """Spending for each shop and currency, highest first. Capital letters and spaces make no difference.
+    A month such as 2026-03 counts only that month."""
     if not path.exists():
         raise ValueError(f"There is no {path} yet. Read a receipt first.")
     names, found = {}, defaultdict(Decimal)
     with path.open(newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
+            if not row["date"].startswith(month):
+                continue
             key = " ".join(row["shop"].lower().split()), row["currency"].upper() or "?"
             names.setdefault(key, row["shop"].strip() or "no shop name")
             found[key] += Decimal(row["total"])
@@ -142,8 +145,14 @@ def main():
             print(f"{month}  {currency:4} {amount:>12,.2f}")
         return
     skipped = []
-    if sys.argv[1:] == ["--total", "shop"]:
-        for (shop, currency), amount in shop_totals(EXPENSES):
+    if sys.argv[1:3] == ["--total", "shop"] and len(sys.argv) <= 4:
+        month = sys.argv[3] if len(sys.argv) == 4 else ""
+        if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+            raise ValueError("Write the month like 2026-03.")
+        found = shop_totals(EXPENSES, month)
+        if not found:
+            print("No receipts found.")
+        for (shop, currency), amount in found:
             print(f"{currency:4} {amount:>12,.2f}  {shop}")
         return
     for photo in sys.argv[1:]:

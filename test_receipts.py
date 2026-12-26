@@ -103,3 +103,16 @@ def test_the_example_receipt_adds_up():
     assert receipts.prepare(str(receipts.Path(receipts.__file__).with_name("example") / "receipt.png")).startswith("data:image/")
     items = [{"name": n, "amount": a} for n, a in (("Milk", "320"), ("Bread", "180"), ("Eggs", "390"), ("Tea", "610"))]
     assert receipts.problems(receipt(items=items, tax="75", total="1575", date="2026-03-14")) == []
+
+
+def test_shop_totals_for_one_month(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    add_row(receipts.EXPENSES, receipt(date="2026-03-02"), "a.jpg", [])
+    add_row(receipts.EXPENSES, receipt(shop="Big Mart", date="2026-04-02"), "b.jpg", [])
+    monkeypatch.setattr("sys.argv", ["receipts.py", "--total", "shop", "2026-03"])
+    receipts.main()
+    out = capsys.readouterr().out
+    assert "Corner Shop" in out and "Big Mart" not in out
+    monkeypatch.setattr("sys.argv", ["receipts.py", "--total", "shop", "March"])
+    with pytest.raises(ValueError, match="like 2026-03"):
+        receipts.main()
