@@ -1,5 +1,6 @@
 """Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv
-       python receipts.py --total                          shows spending by month"""
+       python receipts.py --total                          shows spending by month
+       python receipts.py --total shop                     shows spending by shop, highest first"""
 import base64
 import csv
 import io
@@ -104,6 +105,19 @@ def totals(path: Path) -> dict[tuple[str, str], Decimal]:
     return dict(sorted(found.items()))
 
 
+def shop_totals(path: Path) -> list[tuple[tuple[str, str], Decimal]]:
+    """Spending for each shop and currency, highest first. Capital letters and spaces make no difference."""
+    if not path.exists():
+        raise ValueError(f"There is no {path} yet. Read a receipt first.")
+    names, found = {}, defaultdict(Decimal)
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            key = " ".join(row["shop"].lower().split()), row["currency"].upper() or "?"
+            names.setdefault(key, row["shop"].strip() or "no shop name")
+            found[key] += Decimal(row["total"])
+    return sorted((((names[key], key[1]), total) for key, total in found.items()), key=lambda item: (item[0][1], -item[1]))
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -112,6 +126,10 @@ def main():
             print(f"{month}  {currency:4} {amount:>12,.2f}")
         return
     skipped = []
+    if sys.argv[1:] == ["--total", "shop"]:
+        for (shop, currency), amount in shop_totals(EXPENSES):
+            print(f"{currency:4} {amount:>12,.2f}  {shop}")
+        return
     for photo in sys.argv[1:]:
         try:
             image = prepare(photo)
