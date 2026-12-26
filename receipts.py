@@ -74,7 +74,8 @@ def safe(text: str) -> str:
 
 def add_row(path: Path, r: Receipt, photo: str, issues: list[str]) -> None:
     new = not path.exists()
-    with path.open("a", newline="", encoding="utf-8") as f:
+    # The mark that utf-8-sig adds at the start tells Excel how to show Urdu and accented letters
+    with path.open("a", newline="", encoding="utf-8-sig" if new else "utf-8") as f:
         writer = csv.writer(f)
         if new:
             writer.writerow(["date", "shop", "currency", "total", "tax", "items", "check", "photo"])
@@ -86,7 +87,7 @@ def already_saved(path: Path, r: Receipt) -> bool:
     """The same shop, day and total is probably the same receipt photographed twice."""
     if not path.exists():
         return False
-    with path.open(newline="", encoding="utf-8") as f:
+    with path.open(newline="", encoding="utf-8-sig") as f:
         return any((row["shop"].lower(), row["date"], Decimal(row["total"])) == (safe(r.shop).lower(), safe(r.date), r.total)
                    for row in csv.DictReader(f))
 
@@ -96,7 +97,7 @@ def totals(path: Path) -> dict[tuple[str, str], Decimal]:
     if not path.exists():
         raise ValueError(f"There is no {path} yet. Read a receipt first.")
     found = defaultdict(Decimal)
-    with path.open(newline="", encoding="utf-8") as f:
+    with path.open(newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             month = row["date"][:7] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]) else "no date"
             found[month, row["currency"].upper() or "?"] += Decimal(row["total"])

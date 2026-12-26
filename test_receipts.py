@@ -30,7 +30,7 @@ def test_rows_are_added_and_formulas_are_disarmed(tmp_path):
     path = tmp_path / "e.csv"
     add_row(path, receipt(shop="=HYPERLINK(1)"), "a.jpg", [])
     add_row(path, receipt(), "b.jpg", ["x"])
-    rows = list(csv.DictReader(path.open()))
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
     assert [r["check"] for r in rows] == ["ok", "x"] and rows[0]["shop"] == "'=HYPERLINK(1)"
 
 
@@ -71,3 +71,12 @@ def test_one_bad_photo_does_not_stop_the_others(tmp_path, monkeypatch, capsys):
         receipts.main()
     assert "good.png: Corner Shop, 330 PKR  ok" in capsys.readouterr().out
     assert len(list(csv.DictReader(open("expenses.csv", encoding="utf-8-sig")))) == 1
+
+
+def test_excel_can_show_urdu_shop_names(tmp_path):
+    path = tmp_path / "e.csv"
+    add_row(path, receipt(shop="\u0628\u06cc\u06a9\u0631\u06cc"), "a.jpg", [])
+    add_row(path, receipt(), "b.jpg", [])
+    data = path.read_bytes()
+    assert data.startswith(b"\xef\xbb\xbf") and data.count(b"\xef\xbb\xbf") == 1
+    assert already_saved(path, receipt(shop="\u0628\u06cc\u06a9\u0631\u06cc"))
