@@ -80,3 +80,11 @@ def test_excel_can_show_urdu_shop_names(tmp_path):
     data = path.read_bytes()
     assert data.startswith(b"\xef\xbb\xbf") and data.count(b"\xef\xbb\xbf") == 1
     assert already_saved(path, receipt(shop="\u0628\u06cc\u06a9\u0631\u06cc"))
+
+
+def test_totals_by_shop(tmp_path):
+    path = tmp_path / "e.csv"
+    for changes in ({}, {"shop": "corner  shop"}, {"shop": "Big Mart", "total": "900"}, {"currency": "USD"}, {"shop": ""}):
+        add_row(path, receipt(**changes), "a.jpg", [])
+    assert [(name, str(total)) for name, total in receipts.shop_totals(path)] == [
+        (("Big Mart", "PKR"), "900"), (("Corner Shop", "PKR"), "660"), (("no shop name", "PKR"), "330"), (("Corner Shop", "USD"), "330")]
