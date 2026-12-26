@@ -88,3 +88,12 @@ def test_totals_by_shop(tmp_path):
         add_row(path, receipt(**changes), "a.jpg", [])
     assert [(name, str(total)) for name, total in receipts.shop_totals(path)] == [
         (("Big Mart", "PKR"), "900"), (("Corner Shop", "PKR"), "660"), (("no shop name", "PKR"), "330"), (("Corner Shop", "USD"), "330")]
+
+
+def test_rows_with_warnings_are_listed(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    add_row(receipts.EXPENSES, receipt(), "good.jpg", [])
+    add_row(receipts.EXPENSES, receipt(shop="Big Mart"), "bad.jpg", ["date not found"])
+    monkeypatch.setattr("sys.argv", ["receipts.py", "--check"])
+    receipts.main()
+    assert capsys.readouterr().out == "line 3: Big Mart, 330 PKR (bad.jpg)\n  date not found\n1 row(s) to check.\n"

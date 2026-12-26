@@ -1,6 +1,7 @@
 """Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv
        python receipts.py --total                          shows spending by month
-       python receipts.py --total shop                     shows spending by shop, highest first"""
+       python receipts.py --total shop                     shows spending by shop, highest first
+       python receipts.py --check                          lists the rows to compare with the paper"""
 import base64
 import csv
 import io
@@ -118,8 +119,23 @@ def shop_totals(path: Path) -> list[tuple[tuple[str, str], Decimal]]:
     return sorted((((names[key], key[1]), total) for key, total in found.items()), key=lambda item: (item[0][1], -item[1]))
 
 
+def to_check(path: Path) -> list[tuple[int, dict]]:
+    """Rows with a warning, with their line number in the file. Change the check column to ok once a row is corrected."""
+    if not path.exists():
+        raise ValueError(f"There is no {path} yet. Read a receipt first.")
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        return [(reader.line_num, row) for row in reader if row["check"].strip().lower() != "ok"]
+
+
 def main():
-    if len(sys.argv) < 2:
+    if sys.argv[1:] == ["--check"]:
+        rows = to_check(EXPENSES)
+        for line, row in rows:
+            print(f"line {line}: {row['shop'] or '?'}, {row['total']} {row['currency']} ({row['photo']})\n  {row['check']}")
+        print(f"{len(rows)} row(s) to check.")
+        return
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
     if sys.argv[1:] == ["--total"]:
         for (month, currency), amount in totals(EXPENSES).items():

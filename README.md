@@ -19,6 +19,7 @@ pip install -r requirements.txt
 python receipts.py lunch.jpg taxi.jpg
 python receipts.py --total
 python receipts.py --total shop
+python receipts.py --check          # rows to compare with the paper
 ```
 
 ## How it works
