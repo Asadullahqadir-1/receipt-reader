@@ -1,8 +1,10 @@
 import csv
+import sys
 
 import pytest
 from PIL import Image
 
+import receipts
 from receipts import Item, Receipt, add_row, already_saved, prepare, problems, totals
 
 
@@ -57,3 +59,15 @@ def test_totals_by_month_and_currency(tmp_path):
         add_row(path, receipt(**changes), "a.jpg", [])
     assert {k: str(v) for k, v in totals(path).items()} == {
         ("2026-01", "PKR"): "330.10", ("2026-01", "USD"): "330", ("2026-02", "PKR"): "330", ("no date", "PKR"): "330"}
+
+
+def test_one_bad_photo_does_not_stop_the_others(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Image.new("RGB", (50, 50)).save("good.png")
+    (tmp_path / "bad.jpg").write_text("no")
+    monkeypatch.setattr(receipts, "ask_json", lambda *a: receipt())
+    monkeypatch.setattr(sys, "argv", ["receipts.py", "bad.jpg", "missing.jpg", "good.png"])
+    with pytest.raises(SystemExit, match="2 file"):
+        receipts.main()
+    assert "good.png: Corner Shop, 330 PKR  ok" in capsys.readouterr().out
+    assert len(list(csv.DictReader(open("expenses.csv", encoding="utf-8-sig")))) == 1

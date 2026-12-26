@@ -110,14 +110,23 @@ def main():
         for (month, currency), amount in totals(EXPENSES).items():
             print(f"{month}  {currency:4} {amount:>12,.2f}")
         return
+    skipped = []
     for photo in sys.argv[1:]:
-        receipt = ask_json(PROMPT, [{"type": "image_url", "image_url": {"url": prepare(photo)}}], Receipt)
+        try:
+            image = prepare(photo)
+        except (ValueError, OSError) as e:  # one bad file must not stop the others
+            skipped.append(photo)
+            print(f"{photo}: skipped. {e}", file=sys.stderr)
+            continue
+        receipt = ask_json(PROMPT, [{"type": "image_url", "image_url": {"url": image}}], Receipt)
         issues = problems(receipt)
         if already_saved(EXPENSES, receipt):
             issues.append("possible repeat of an earlier receipt")
         add_row(EXPENSES, receipt, photo, issues)
         print(f"{photo}: {receipt.shop or '?'}, {receipt.total} {receipt.currency}"
               + (f"  CHECK: {'; '.join(issues)}" if issues else "  ok"))
+    if skipped:
+        sys.exit(f"{len(skipped)} file(s) were skipped.")
 
 
 if __name__ == "__main__":
