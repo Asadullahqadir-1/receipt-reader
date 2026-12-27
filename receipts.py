@@ -87,6 +87,12 @@ def safe(text: str) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@") else text
 
 
+def currency_code(text: str) -> str:
+    """Only signs with one meaning are changed. "$" and "Rs" are used by several countries, so they stay."""
+    text = " ".join(text.upper().split()).rstrip(".")
+    return {"€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "₨": "RS", "EURO": "EUR", "US$": "USD"}.get(text, text)
+
+
 def add_row(path: Path, r: Receipt, photo: str, issues: list[str]) -> None:
     new = not path.exists()
     # The mark that utf-8-sig adds at the start tells Excel how to show Urdu and accented letters
@@ -94,7 +100,7 @@ def add_row(path: Path, r: Receipt, photo: str, issues: list[str]) -> None:
         writer = csv.writer(f)
         if new:
             writer.writerow(["date", "shop", "currency", "total", "tax", "items", "check", "photo"])
-        writer.writerow([safe(r.date), safe(r.shop), safe(r.currency), r.total, r.tax,
+        writer.writerow([safe(r.date), safe(r.shop), safe(currency_code(r.currency)), r.total, r.tax,
                          safe("; ".join(i.name for i in r.items)), "; ".join(issues) or "ok", safe(photo)])
 
 

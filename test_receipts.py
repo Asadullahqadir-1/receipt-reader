@@ -139,3 +139,10 @@ def test_photos_that_were_read_are_skipped(tmp_path, monkeypatch, capsys):
     assert len(asked) == 2 and "0 new" not in capsys.readouterr().out
     receipts.main()
     assert len(asked) == 2 and "0 new photo(s)." in capsys.readouterr().out
+
+
+def test_clear_currency_signs_become_codes(tmp_path):
+    codes = [receipts.currency_code(c) for c in ("€", " eur ", "£", "$", "Rs.", "pkr", "")]
+    assert codes == ["EUR", "EUR", "GBP", "$", "RS", "PKR", ""]
+    add_row(tmp_path / "e.csv", receipt(currency="€"), "a.jpg", [])
+    assert list(totals(tmp_path / "e.csv")) == [("2026-01", "EUR")]
