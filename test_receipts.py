@@ -153,3 +153,10 @@ def test_biggest_receipts_for_each_currency(tmp_path):
     for total, currency in (("5", "PKR"), ("900", "PKR"), ("70", "PKR"), ("3", "EUR")):
         add_row(path, receipt(total=total, currency=currency), "a.jpg", [])
     assert [(r["currency"], r["total"]) for r in receipts.biggest(path, 2)] == [("EUR", "3"), ("PKR", "900"), ("PKR", "70")]
+
+
+def test_a_very_old_date_is_flagged():
+    from datetime import date, timedelta
+    days_ago = lambda n: (date.today() - timedelta(days=n)).isoformat()
+    assert problems(receipt(date=days_ago(3650))) == ["the date is more than two years ago"]
+    assert problems(receipt(date=days_ago(700))) == []

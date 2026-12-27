@@ -75,8 +75,11 @@ def problems(r: Receipt) -> list[str]:
     if not r.shop.strip():
         found.append("shop name not found")
     try:
-        if date.fromisoformat(r.date) > date.today():
+        age = (date.today() - date.fromisoformat(r.date)).days
+        if age < 0:
             found.append("the date is in the future")
+        elif age > 730:  # usually a misread year, such as 2016 for 2026
+            found.append("the date is more than two years ago")
     except ValueError:
         found.append("date not found")
     return found
