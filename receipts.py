@@ -2,6 +2,7 @@
        python receipts.py folder --new                     skips photos that were read before
        python receipts.py --total                          shows spending by month
        python receipts.py --total shop                     shows spending by shop, highest first (add 2026-03 for one month)
+       python receipts.py --biggest 5                      shows the highest amounts
        python receipts.py --check                          lists the rows to compare with the paper"""
 import base64
 import csv
@@ -149,6 +150,15 @@ def shop_totals(path: Path, month: str = "") -> list[tuple[tuple[str, str], Deci
     return sorted((((names[key], key[1]), total) for key, total in found.items()), key=lambda item: (item[0][1], -item[1]))
 
 
+def biggest(path: Path, most: int) -> list[dict]:
+    """The highest totals for each currency, because amounts in different currencies cannot be compared."""
+    if not path.exists():
+        raise ValueError(f"There is no {path} yet. Read a receipt first.")
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        rows = sorted(csv.DictReader(f), key=lambda row: (row["currency"], -Decimal(row["total"])))
+    return [row for n, row in enumerate(rows) if n < most or rows[n - most]["currency"] != row["currency"]]
+
+
 def to_check(path: Path) -> list[tuple[int, dict]]:
     """Rows with a warning, with their line number in the file. Change the check column to ok once a row is corrected."""
     if not path.exists():
@@ -164,6 +174,13 @@ def main():
         for line, row in rows:
             print(f"line {line}: {row['shop'] or '?'}, {row['total']} {row['currency']} ({row['photo']})\n  {row['check']}")
         print(f"{len(rows)} row(s) to check.")
+        return
+    if sys.argv[1:2] == ["--biggest"] and len(sys.argv) <= 3:
+        most = sys.argv[2] if len(sys.argv) == 3 else "5"
+        if not most.isdecimal() or int(most) < 1:
+            raise ValueError("--biggest needs a number, 1 or more.")
+        for row in biggest(EXPENSES, int(most)):
+            print(f"{row['currency']:4} {Decimal(row['total']):>12,.2f}  {row['date']}  {row['shop']}")
         return
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)

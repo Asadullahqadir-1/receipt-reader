@@ -23,6 +23,7 @@ python receipts.py example/receipt.png
 python receipts.py --total
 python receipts.py --total shop
 python receipts.py --total shop 2026-03
+python receipts.py --biggest 5      # the highest amounts
 python receipts.py --check          # rows to compare with the paper
 ```
 

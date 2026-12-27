@@ -146,3 +146,10 @@ def test_clear_currency_signs_become_codes(tmp_path):
     assert codes == ["EUR", "EUR", "GBP", "$", "RS", "PKR", ""]
     add_row(tmp_path / "e.csv", receipt(currency="€"), "a.jpg", [])
     assert list(totals(tmp_path / "e.csv")) == [("2026-01", "EUR")]
+
+
+def test_biggest_receipts_for_each_currency(tmp_path):
+    path = tmp_path / "e.csv"
+    for total, currency in (("5", "PKR"), ("900", "PKR"), ("70", "PKR"), ("3", "EUR")):
+        add_row(path, receipt(total=total, currency=currency), "a.jpg", [])
+    assert [(r["currency"], r["total"]) for r in receipts.biggest(path, 2)] == [("EUR", "3"), ("PKR", "900"), ("PKR", "70")]
