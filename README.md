@@ -18,6 +18,7 @@ pip install -r requirements.txt
 ```
 python receipts.py lunch.jpg taxi.jpg
 python receipts.py march-receipts          # every photo in a folder
+python receipts.py march-receipts --new    # only the photos that were not read before
 python receipts.py example/receipt.png
 python receipts.py --total
 python receipts.py --total shop

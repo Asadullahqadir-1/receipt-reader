@@ -125,3 +125,17 @@ def test_a_folder_stands_for_its_photos(tmp_path):
     assert receipts.photos([str(tmp_path), "other.jpg"]) == [str(tmp_path / "a.jpg"), str(tmp_path / "b.PNG"), "other.jpg"]
     with pytest.raises(ValueError, match="no photos"):
         receipts.photos([str(tmp_path / "empty")])
+
+
+def test_photos_that_were_read_are_skipped(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(receipts, "EXPENSES", tmp_path / "e.csv")
+    monkeypatch.setattr(receipts, "prepare", lambda photo: "data")
+    asked = []
+    monkeypatch.setattr(receipts, "ask_json", lambda *a: asked.append(1) or receipt())
+    for name in ("a.jpg", "b.jpg"):
+        (tmp_path / name).write_text("x")
+        monkeypatch.setattr(sys, "argv", ["receipts.py", str(tmp_path), "--new"])
+        receipts.main()
+    assert len(asked) == 2 and "0 new" not in capsys.readouterr().out
+    receipts.main()
+    assert len(asked) == 2 and "0 new photo(s)." in capsys.readouterr().out

@@ -1,4 +1,5 @@
 """Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv (a folder of photos works too)
+       python receipts.py folder --new                     skips photos that were read before
        python receipts.py --total                          shows spending by month
        python receipts.py --total shop                     shows spending by shop, highest first (add 2026-03 for one month)
        python receipts.py --check                          lists the rows to compare with the paper"""
@@ -106,6 +107,14 @@ def already_saved(path: Path, r: Receipt) -> bool:
                    for row in csv.DictReader(f))
 
 
+def already_read(path: Path) -> set[str]:
+    """The photos that have a row, so a folder can be read again after you add to it."""
+    if not path.exists():
+        return set()
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return {row["photo"] for row in csv.DictReader(f)}
+
+
 def totals(path: Path) -> dict[tuple[str, str], Decimal]:
     """Spending for each month and currency. Different currencies are never added together."""
     if not path.exists():
@@ -167,7 +176,12 @@ def main():
         for (shop, currency), amount in found:
             print(f"{currency:4} {amount:>12,.2f}  {shop}")
         return
-    for photo in photos(sys.argv[1:]):
+    names = photos([a for a in sys.argv[1:] if a != "--new"])
+    if "--new" in sys.argv:
+        done = already_read(EXPENSES)
+        names = [name for name in names if safe(name) not in done]
+        print(f"{len(names)} new photo(s).")
+    for photo in names:
         try:
             image = prepare(photo)
         except (ValueError, OSError) as e:  # one bad file must not stop the others
