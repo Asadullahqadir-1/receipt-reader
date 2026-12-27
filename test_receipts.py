@@ -116,3 +116,12 @@ def test_shop_totals_for_one_month(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["receipts.py", "--total", "shop", "March"])
     with pytest.raises(ValueError, match="like 2026-03"):
         receipts.main()
+
+
+def test_a_folder_stands_for_its_photos(tmp_path):
+    (tmp_path / "empty").mkdir()
+    for name in ("b.PNG", "a.jpg", "notes.txt"):
+        (tmp_path / name).write_text("x")
+    assert receipts.photos([str(tmp_path), "other.jpg"]) == [str(tmp_path / "a.jpg"), str(tmp_path / "b.PNG"), "other.jpg"]
+    with pytest.raises(ValueError, match="no photos"):
+        receipts.photos([str(tmp_path / "empty")])
