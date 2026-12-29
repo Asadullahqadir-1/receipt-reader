@@ -11,7 +11,7 @@ import re
 import sys
 from collections import defaultdict
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -108,12 +108,21 @@ def add_row(path: Path, r: Receipt, photo: str, issues: list[str]) -> None:
                          safe("; ".join(i.name for i in r.items)), "; ".join(issues) or "ok", safe(photo)])
 
 
+def amount(row: dict) -> Decimal:
+    """The total of a saved row. People correct rows by hand and may type 1,200."""
+    try:
+        return Decimal(re.sub(r",(?=\d{3}(?!\d))", "", row["total"].strip()))
+    except InvalidOperation:
+        raise ValueError(f"The total of {row['shop'] or 'a receipt'} on {row['date']} is '{row['total']}', which is not a number. "
+                         "Correct it in the file.") from None
+
+
 def already_saved(path: Path, r: Receipt) -> bool:
     """The same shop, day and total is probably the same receipt photographed twice."""
     if not path.exists():
         return False
     with path.open(newline="", encoding="utf-8-sig") as f:
-        return any((row["shop"].lower(), row["date"], Decimal(row["total"])) == (safe(r.shop).lower(), safe(r.date), r.total)
+        return any((row["shop"].lower(), row["date"], amount(row)) == (safe(r.shop).lower(), safe(r.date), r.total)
                    for row in csv.DictReader(f))
 
 
@@ -133,7 +142,7 @@ def totals(path: Path) -> dict[tuple[str, str], Decimal]:
     with path.open(newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             month = row["date"][:7] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]) else "no date"
-            found[month, row["currency"].upper() or "?"] += Decimal(row["total"])
+            found[month, row["currency"].upper() or "?"] += amount(row)
     return dict(sorted(found.items()))
 
 
@@ -149,7 +158,7 @@ def shop_totals(path: Path, month: str = "") -> list[tuple[tuple[str, str], Deci
                 continue
             key = " ".join(row["shop"].lower().split()), row["currency"].upper() or "?"
             names.setdefault(key, row["shop"].strip() or "no shop name")
-            found[key] += Decimal(row["total"])
+            found[key] += amount(row)
     return sorted((((names[key], key[1]), total) for key, total in found.items()), key=lambda item: (item[0][1], -item[1]))
 
 
@@ -158,7 +167,7 @@ def biggest(path: Path, most: int) -> list[dict]:
     if not path.exists():
         raise ValueError(f"There is no {path} yet. Read a receipt first.")
     with path.open(newline="", encoding="utf-8-sig") as f:
-        rows = sorted(csv.DictReader(f), key=lambda row: (row["currency"], -Decimal(row["total"])))
+        rows = sorted(csv.DictReader(f), key=lambda row: (row["currency"], -amount(row)))
     return [row for n, row in enumerate(rows) if n < most or rows[n - most]["currency"] != row["currency"]]
 
 
@@ -183,7 +192,7 @@ def main():
         if not most.isdecimal() or int(most) < 1:
             raise ValueError("--biggest needs a number, 1 or more.")
         for row in biggest(EXPENSES, int(most)):
-            print(f"{row['currency']:4} {Decimal(row['total']):>12,.2f}  {row['date']}  {row['shop']}")
+            print(f"{row['currency']:4} {amount(row):>12,.2f}  {row['date']}  {row['shop']}")
         return
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)

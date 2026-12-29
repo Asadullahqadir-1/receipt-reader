@@ -160,3 +160,12 @@ def test_a_very_old_date_is_flagged():
     days_ago = lambda n: (date.today() - timedelta(days=n)).isoformat()
     assert problems(receipt(date=days_ago(3650))) == ["the date is more than two years ago"]
     assert problems(receipt(date=days_ago(700))) == []
+
+
+def test_totals_corrected_by_hand(tmp_path):
+    path = tmp_path / "e.csv"
+    path.write_text('date,shop,currency,total,tax,items,check,photo\n2026-03-01,A,PKR,"1,200",0,x,ok,p\n', encoding="utf-8")
+    assert totals(path) == {("2026-03", "PKR"): 1200}
+    path.write_text(path.read_text(encoding="utf-8").replace("1,200", "12oo"), encoding="utf-8")
+    with pytest.raises(ValueError, match="12oo"):
+        totals(path)
