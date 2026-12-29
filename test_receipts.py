@@ -169,3 +169,10 @@ def test_totals_corrected_by_hand(tmp_path):
     path.write_text(path.read_text(encoding="utf-8").replace("1,200", "12oo"), encoding="utf-8")
     with pytest.raises(ValueError, match="12oo"):
         totals(path)
+
+
+def test_totals_by_year(tmp_path):
+    path = tmp_path / "e.csv"
+    for day in ("2025-12-31", "2026-01-05", "2026-02-05"):
+        add_row(path, receipt(date=day), "a.jpg", [])
+    assert totals(path, year=True) == {("2025", "PKR"): 330, ("2026", "PKR"): 660}

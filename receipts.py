@@ -1,6 +1,7 @@
 """Usage: python receipts.py photo.jpg [more.jpg ...]      adds rows to expenses.csv (a folder of photos works too)
        python receipts.py folder --new                     skips photos that were read before
        python receipts.py --total                          shows spending by month
+       python receipts.py --total year                     shows spending by year
        python receipts.py --total shop                     shows spending by shop, highest first (add 2026-03 for one month)
        python receipts.py --biggest 5                      shows the highest amounts
        python receipts.py --check                          lists the rows to compare with the paper"""
@@ -134,14 +135,14 @@ def already_read(path: Path) -> set[str]:
         return {row["photo"] for row in csv.DictReader(f)}
 
 
-def totals(path: Path) -> dict[tuple[str, str], Decimal]:
-    """Spending for each month and currency. Different currencies are never added together."""
+def totals(path: Path, year: bool = False) -> dict[tuple[str, str], Decimal]:
+    """Spending for each month, or each year, and currency. Different currencies are never added together."""
     if not path.exists():
         raise ValueError(f"There is no {path} yet. Read a receipt first.")
     found = defaultdict(Decimal)
     with path.open(newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
-            month = row["date"][:7] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]) else "no date"
+            month = row["date"][:4 if year else 7] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]) else "no date"
             found[month, row["currency"].upper() or "?"] += amount(row)
     return dict(sorted(found.items()))
 
@@ -196,9 +197,9 @@ def main():
         return
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
-    if sys.argv[1:] == ["--total"]:
-        for (month, currency), amount in totals(EXPENSES).items():
-            print(f"{month}  {currency:4} {amount:>12,.2f}")
+    if sys.argv[1:] in (["--total"], ["--total", "year"]):
+        for (period, currency), spent in totals(EXPENSES, "year" in sys.argv).items():
+            print(f"{period}  {currency:4} {spent:>12,.2f}")
         return
     skipped = []
     if sys.argv[1:3] == ["--total", "shop"] and len(sys.argv) <= 4:
